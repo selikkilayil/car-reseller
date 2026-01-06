@@ -184,11 +184,11 @@ model Transaction {
   
   // Related entities
   carId           String?
-  car             Car?         @relation(fields: [carId], references: [id])
+  car             Car?         @relation(fields: [carId], references: [id], onDelete: Cascade)
   repairId        String?
-  repair          Repair?      @relation(fields: [repairId], references: [id])
+  repair          Repair?      @relation(fields: [repairId], references: [id], onDelete: Cascade)
   expenseId       String?
-  expense         Expense?     @relation(fields: [expenseId], references: [id])
+  expense         Expense?     @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   
   createdAt       DateTime     @default(now())
 }
