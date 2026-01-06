@@ -20,7 +20,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       transactions: {
         include: {
           bankAccount: true,
-          cashAccount: true,
         },
       },
     },
@@ -60,27 +59,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       },
     })
     
-    // If cost changed, update related transactions and account balances
+    // If cost changed, update related transactions
     if (data.cost && data.cost !== existingRepair.cost) {
-      const costDiff = data.cost - existingRepair.cost
-      
       for (const txn of existingRepair.transactions) {
         await prisma.transaction.update({
           where: { id: txn.id },
           data: { amount: data.cost },
         })
-        
-        if (txn.bankAccountId) {
-          await prisma.bankAccount.update({
-            where: { id: txn.bankAccountId },
-            data: { balance: { decrement: costDiff } },
-          })
-        } else if (txn.cashAccountId) {
-          await prisma.cashAccount.update({
-            where: { id: txn.cashAccountId },
-            data: { balance: { decrement: costDiff } },
-          })
-        }
       }
     }
     
@@ -99,26 +84,10 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   try {
     const repair = await prisma.repair.findUnique({
       where: { id },
-      include: { transactions: true },
     })
     
     if (!repair) {
       return NextResponse.json({ error: 'Repair not found' }, { status: 404 })
-    }
-    
-    // Reverse the transactions (add money back to accounts)
-    for (const txn of repair.transactions) {
-      if (txn.bankAccountId) {
-        await prisma.bankAccount.update({
-          where: { id: txn.bankAccountId },
-          data: { balance: { increment: txn.amount } },
-        })
-      } else if (txn.cashAccountId) {
-        await prisma.cashAccount.update({
-          where: { id: txn.cashAccountId },
-          data: { balance: { increment: txn.amount } },
-        })
-      }
     }
     
     // Delete repair (cascade will handle transactions)

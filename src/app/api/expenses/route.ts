@@ -12,46 +12,18 @@ export async function POST(req: Request) {
   const expense = await prisma.expense.create({ data: expenseData })
   
   // Record transaction
-  if (paymentMethod === 'BANK' && bankAccountId) {
-    await prisma.$transaction([
-      prisma.transaction.create({
-        data: {
-          amount: data.amount,
-          type: 'DEBIT',
-          purpose: 'EXPENSE',
-          description: `${data.category} expense: ${data.type}`,
-          bankAccountId,
-          carId: data.carId,
-          expenseId: expense.id,
-        },
-      }),
-      prisma.bankAccount.update({
-        where: { id: bankAccountId },
-        data: { balance: { decrement: data.amount } },
-      }),
-    ])
-  } else {
-    const cashAccount = await prisma.cashAccount.findFirst()
-    if (cashAccount) {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            amount: data.amount,
-            type: 'DEBIT',
-            purpose: 'EXPENSE',
-            description: `${data.category} expense: ${data.type}`,
-            cashAccountId: cashAccount.id,
-            carId: data.carId,
-            expenseId: expense.id,
-          },
-        }),
-        prisma.cashAccount.update({
-          where: { id: cashAccount.id },
-          data: { balance: { decrement: data.amount } },
-        }),
-      ])
-    }
-  }
+  await prisma.transaction.create({
+    data: {
+      amount: data.amount,
+      type: 'PAID',
+      paymentMethod,
+      purpose: 'EXPENSE',
+      description: `${data.category} expense: ${data.type}`,
+      bankAccountId: paymentMethod === 'BANK' ? bankAccountId : null,
+      carId: data.carId,
+      expenseId: expense.id,
+    },
+  })
   
   return NextResponse.json(expense)
 }

@@ -37,24 +37,14 @@ enum Role {
   VIEWER      // Read-only access
 }
 
-// Bank accounts for tracking finances
+// Bank accounts - just for categorization (no balance tracking)
 model BankAccount {
   id          String   @id @default(cuid())
   name        String
   bankName    String
   accountNo   String
-  balance     Float    @default(0)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  transactions Transaction[]
-}
-
-// Cash account (single record for cash tracking)
-model CashAccount {
-  id          String   @id @default(cuid())
-  balance     Float    @default(0)
   updatedAt   DateTime @updatedAt
 
   transactions Transaction[]
@@ -183,15 +173,14 @@ model Expense {
 model Transaction {
   id              String       @id @default(cuid())
   amount          Float
-  type            String       // DEBIT, CREDIT
-  purpose         String       // PURCHASE, REPAIR, EXPENSE, SALE
+  type            String       // PAID, RECEIVED
+  paymentMethod   String       // BANK, CASH
+  purpose         String       // PURCHASE, REPAIR, EXPENSE, SALE, BOOKING
   description     String?
   
-  // Payment method
+  // Bank account (optional - only for BANK payment method)
   bankAccountId   String?
   bankAccount     BankAccount? @relation(fields: [bankAccountId], references: [id])
-  cashAccountId   String?
-  cashAccount     CashAccount? @relation(fields: [cashAccountId], references: [id])
   
   // Related entities
   carId           String?

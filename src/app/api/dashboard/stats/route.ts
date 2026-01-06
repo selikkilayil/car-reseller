@@ -98,15 +98,24 @@ export async function GET(request: NextRequest) {
       return sum + car.purchasePrice + repairCosts + expenseCosts;
     }, 0);
 
-    // Get accounts balance
-    const bankAccounts = await prisma.bankAccount.findMany({
-      where: { isActive: true },
-    });
-    const cashAccount = await prisma.cashAccount.findFirst();
+    // Get transaction summary
+    const allTransactions = await prisma.transaction.findMany();
+    
+    const totalPaid = allTransactions
+      .filter(t => t.type === 'PAID')
+      .reduce((sum, t) => sum + t.amount, 0);
+    
+    const totalReceived = allTransactions
+      .filter(t => t.type === 'RECEIVED')
+      .reduce((sum, t) => sum + t.amount, 0);
 
-    const totalBankBalance = bankAccounts.reduce((sum, acc) => sum + acc.balance, 0);
-    const totalCash = cashAccount?.balance || 0;
-    const totalLiquidity = totalBankBalance + totalCash;
+    const paidThisMonth = allTransactions
+      .filter(t => t.type === 'PAID' && new Date(t.createdAt) >= startOfMonth)
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const receivedThisMonth = allTransactions
+      .filter(t => t.type === 'RECEIVED' && new Date(t.createdAt) >= startOfMonth)
+      .reduce((sum, t) => sum + t.amount, 0);
 
     return NextResponse.json({
       overview: {
@@ -121,6 +130,8 @@ export async function GET(request: NextRequest) {
         carsSold: soldThisMonth.length,
         revenue: revenueThisMonth,
         profit: profitThisMonth,
+        totalPaid: paidThisMonth,
+        totalReceived: receivedThisMonth,
       },
       lastMonth: {
         carsSold: soldLastMonth.length,
@@ -131,9 +142,9 @@ export async function GET(request: NextRequest) {
         totalRevenue,
         totalProfit,
         inventoryValue,
-        totalLiquidity,
-        totalBankBalance,
-        totalCash,
+        totalPaid,
+        totalReceived,
+        netCashFlow: totalReceived - totalPaid,
       },
       averages: {
         purchasePrice: avgPurchasePrice,

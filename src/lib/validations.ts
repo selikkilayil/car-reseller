@@ -4,7 +4,6 @@ export const bankAccountSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   bankName: z.string().min(1, 'Bank name is required'),
   accountNo: z.string().min(1, 'Account number is required'),
-  balance: z.number().default(0),
 })
 
 export const partySchema = z.object({

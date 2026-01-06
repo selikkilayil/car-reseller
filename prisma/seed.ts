@@ -45,12 +45,7 @@ async function main() {
     })
   }
 
-  // Create initial cash account
-  await prisma.cashAccount.upsert({
-    where: { id: 'default-cash' },
-    update: {},
-    create: { id: 'default-cash', balance: 0 },
-  })
+  console.log('✅ Seed data created successfully')
 }
 
 main()

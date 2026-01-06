@@ -1,192 +1,196 @@
 'use client'
-import { useState } from 'react'
 import { useFetch } from '@/hooks/useData'
 import { formatCurrency } from '@/lib/currency'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ArrowDownRight, ArrowUpRight, Filter } from 'lucide-react'
+import { useState } from 'react'
 import Link from 'next/link'
 
 interface Transaction {
   id: string
   amount: number
-  type: 'DEBIT' | 'CREDIT'
+  type: string
+  paymentMethod: string
   purpose: string
   description: string | null
   createdAt: string
-  bankAccount?: { name: string; bankName: string }
-  cashAccount?: { id: string }
-  car?: { make: string; model: string; year: number; id: string }
-}
-
-const purposeColors: Record<string, 'default' | 'warning' | 'info' | 'success' | 'danger'> = {
-  PURCHASE: 'danger',
-  REPAIR: 'warning',
-  EXPENSE: 'info',
-  SALE: 'success',
+  carId: string | null
+  car?: {
+    make: string
+    model: string
+  }
+  bankAccount?: {
+    name: string
+  }
 }
 
 export default function TransactionsPage() {
   const { data: transactions, loading } = useFetch<Transaction[]>('/api/transactions')
-  const [filter, setFilter] = useState<string>('')
-  const [typeFilter, setTypeFilter] = useState<string>('')
+  const [filterType, setFilterType] = useState<string>('ALL')
+  const [filterPayment, setFilterPayment] = useState<string>('ALL')
+  const [filterPurpose, setFilterPurpose] = useState<string>('ALL')
 
-  const filteredTransactions = transactions?.filter(t => {
-    if (filter && t.purpose !== filter) return false
-    if (typeFilter && t.type !== typeFilter) return false
+  if (loading) return <div className="text-center py-12">Loading...</div>
+
+  const filtered = transactions?.filter(t => {
+    if (filterType !== 'ALL' && t.type !== filterType) return false
+    if (filterPayment !== 'ALL' && t.paymentMethod !== filterPayment) return false
+    if (filterPurpose !== 'ALL' && t.purpose !== filterPurpose) return false
     return true
-  })
+  }) || []
 
-  const totalDebit = transactions?.filter(t => t.type === 'DEBIT').reduce((sum, t) => sum + t.amount, 0) || 0
-  const totalCredit = transactions?.filter(t => t.type === 'CREDIT').reduce((sum, t) => sum + t.amount, 0) || 0
-  const netFlow = totalCredit - totalDebit
+  const totalPaid = filtered.filter(t => t.type === 'PAID').reduce((sum, t) => sum + t.amount, 0)
+  const totalReceived = filtered.filter(t => t.type === 'RECEIVED').reduce((sum, t) => sum + t.amount, 0)
 
   return (
     <div>
-      <div className="mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Transactions</h1>
-        <p className="text-slate-600 mt-1 text-sm sm:text-base">View all financial transactions</p>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">Transactions</h1>
+        <p className="text-gray-600 mt-1">Complete record of all payments and receipts</p>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Total Debit</p>
-          <p className="text-2xl font-bold text-red-600">{formatCurrency(totalDebit)}</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <ArrowDownRight className="w-5 h-5 text-red-600" />
+            <h3 className="text-sm font-medium text-red-900">Total Paid</h3>
+          </div>
+          <p className="text-2xl font-bold text-red-600">{formatCurrency(totalPaid)}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Total Credit</p>
-          <p className="text-2xl font-bold text-green-600">{formatCurrency(totalCredit)}</p>
+        <div className="bg-green-50 border border-green-200 rounded-lg p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <ArrowUpRight className="w-5 h-5 text-green-600" />
+            <h3 className="text-sm font-medium text-green-900">Total Received</h3>
+          </div>
+          <p className="text-2xl font-bold text-green-600">{formatCurrency(totalReceived)}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Net Flow</p>
-          <p className={`text-2xl font-bold ${netFlow >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            {formatCurrency(netFlow)}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Filter className="w-5 h-5 text-blue-600" />
+            <h3 className="text-sm font-medium text-blue-900">Net Flow</h3>
+          </div>
+          <p className={`text-2xl font-bold ${totalReceived - totalPaid >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            {formatCurrency(totalReceived - totalPaid)}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-2 mb-6">
-        <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <Button variant={filter === '' ? 'primary' : 'secondary'} size="sm" onClick={() => setFilter('')} className="whitespace-nowrap">
-            All Purposes
-          </Button>
-          <Button variant={filter === 'PURCHASE' ? 'primary' : 'secondary'} size="sm" onClick={() => setFilter('PURCHASE')} className="whitespace-nowrap">
-            Purchase
-          </Button>
-          <Button variant={filter === 'REPAIR' ? 'primary' : 'secondary'} size="sm" onClick={() => setFilter('REPAIR')} className="whitespace-nowrap">
-            Repair
-          </Button>
-          <Button variant={filter === 'EXPENSE' ? 'primary' : 'secondary'} size="sm" onClick={() => setFilter('EXPENSE')} className="whitespace-nowrap">
-            Expense
-          </Button>
-          <Button variant={filter === 'SALE' ? 'primary' : 'secondary'} size="sm" onClick={() => setFilter('SALE')} className="whitespace-nowrap">
-            Sale
-          </Button>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Filter className="w-4 h-4 text-gray-600" />
+          <h3 className="font-semibold text-gray-900">Filters</h3>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <Button variant={typeFilter === '' ? 'primary' : 'secondary'} size="sm" onClick={() => setTypeFilter('')} className="whitespace-nowrap">
-            All Types
-          </Button>
-          <Button variant={typeFilter === 'DEBIT' ? 'primary' : 'secondary'} size="sm" onClick={() => setTypeFilter('DEBIT')} className="whitespace-nowrap">
-            Debit
-          </Button>
-          <Button variant={typeFilter === 'CREDIT' ? 'primary' : 'secondary'} size="sm" onClick={() => setTypeFilter('CREDIT')} className="whitespace-nowrap">
-            Credit
-          </Button>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <select 
+              value={filterType} 
+              onChange={(e) => setFilterType(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="ALL">All Types</option>
+              <option value="PAID">Paid</option>
+              <option value="RECEIVED">Received</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+            <select 
+              value={filterPayment} 
+              onChange={(e) => setFilterPayment(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="ALL">All Methods</option>
+              <option value="BANK">Bank</option>
+              <option value="CASH">Cash</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Purpose</label>
+            <select 
+              value={filterPurpose} 
+              onChange={(e) => setFilterPurpose(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="ALL">All Purposes</option>
+              <option value="PURCHASE">Purchase</option>
+              <option value="REPAIR">Repair</option>
+              <option value="EXPENSE">Expense</option>
+              <option value="SALE">Sale</option>
+              <option value="BOOKING">Booking</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      {loading ? (
-        <div className="text-center py-8 text-gray-900">Loading...</div>
-      ) : (
-        <>
-          {/* Desktop table view */}
-          <div className="hidden md:block bg-white rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Purpose</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Car</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Account</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {filteredTransactions?.map(txn => (
-                  <tr key={txn.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {new Date(txn.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      <Badge variant={purposeColors[txn.purpose]}>{txn.purpose}</Badge>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{txn.description || '-'}</td>
-                    <td className="px-6 py-4 text-sm">
-                      {txn.car ? (
-                        <Link href={`/cars/${txn.car.id}`} className="text-blue-600 hover:underline">
-                          {txn.car.make} {txn.car.model} ({txn.car.year})
-                        </Link>
-                      ) : '-'}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {txn.bankAccount ? `${txn.bankAccount.name} (${txn.bankAccount.bankName})` : 'Cash'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`text-sm font-medium ${txn.type === 'DEBIT' ? 'text-red-600' : 'text-green-600'}`}>
-                        {txn.type}
-                      </span>
-                    </td>
-                    <td className={`px-6 py-4 text-right font-medium ${txn.type === 'DEBIT' ? 'text-red-600' : 'text-green-600'}`}>
-                      {txn.type === 'DEBIT' ? '-' : '+'}{formatCurrency(txn.amount)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {filteredTransactions?.length === 0 && (
-              <div className="text-center py-8 text-gray-500">No transactions found</div>
-            )}
-          </div>
-
-          {/* Mobile card view */}
-          <div className="md:hidden space-y-3">
-            {filteredTransactions?.map(txn => (
-              <div key={txn.id} className="bg-white rounded-lg shadow p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex gap-2">
-                    <Badge variant={purposeColors[txn.purpose]}>{txn.purpose}</Badge>
-                    <span className={`text-sm font-medium ${txn.type === 'DEBIT' ? 'text-red-600' : 'text-green-600'}`}>
-                      {txn.type}
+      {/* Transactions List */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Purpose</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Payment</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filtered.map(transaction => (
+                <tr key={transaction.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 text-sm text-gray-600">
+                    {new Date(transaction.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+                      transaction.type === 'PAID' 
+                        ? 'bg-red-100 text-red-700' 
+                        : 'bg-green-100 text-green-700'
+                    }`}>
+                      {transaction.type === 'PAID' ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                      {transaction.type}
                     </span>
-                  </div>
-                  <div className={`text-lg font-bold ${txn.type === 'DEBIT' ? 'text-red-600' : 'text-green-600'}`}>
-                    {txn.type === 'DEBIT' ? '-' : '+'}{formatCurrency(txn.amount)}
-                  </div>
-                </div>
-                <div className="text-sm text-gray-500 space-y-1">
-                  <div>Date: {new Date(txn.createdAt).toLocaleDateString()}</div>
-                  <div>Description: {txn.description || '-'}</div>
-                  {txn.car && (
-                    <div>
-                      Car: <Link href={`/cars/${txn.car.id}`} className="text-blue-600 hover:underline">
-                        {txn.car.make} {txn.car.model} ({txn.car.year})
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900">{transaction.purpose}</td>
+                  <td className="px-4 py-3 text-sm text-gray-600">
+                    {transaction.car ? (
+                      <Link href={`/cars/${transaction.carId}`} className="text-blue-600 hover:underline">
+                        {transaction.car.make} {transaction.car.model}
                       </Link>
-                    </div>
-                  )}
-                  <div>Account: {txn.bankAccount ? `${txn.bankAccount.name} (${txn.bankAccount.bankName})` : 'Cash'}</div>
-                </div>
-              </div>
-            ))}
-            {filteredTransactions?.length === 0 && (
-              <div className="text-center py-8 text-gray-500 bg-white rounded-lg">No transactions found</div>
-            )}
+                    ) : (
+                      transaction.description || '-'
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                      transaction.paymentMethod === 'BANK' 
+                        ? 'bg-blue-100 text-blue-700' 
+                        : 'bg-green-100 text-green-700'
+                    }`}>
+                      {transaction.paymentMethod === 'BANK' 
+                        ? transaction.bankAccount?.name || 'Bank' 
+                        : 'Cash'}
+                    </span>
+                  </td>
+                  <td className={`px-4 py-3 text-sm font-semibold text-right ${
+                    transaction.type === 'PAID' ? 'text-red-600' : 'text-green-600'
+                  }`}>
+                    {transaction.type === 'PAID' ? '-' : '+'}{formatCurrency(transaction.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {filtered.length === 0 && (
+          <div className="text-center py-12 text-gray-500">
+            No transactions found
           </div>
-        </>
-      )}
+        )}
+      </div>
     </div>
   )
 }

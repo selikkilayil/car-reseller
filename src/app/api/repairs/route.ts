@@ -21,46 +21,18 @@ export async function POST(req: Request) {
   })
   
   // Record transaction
-  if (paymentMethod === 'BANK' && bankAccountId) {
-    await prisma.$transaction([
-      prisma.transaction.create({
-        data: {
-          amount: data.cost,
-          type: 'DEBIT',
-          purpose: 'REPAIR',
-          description: `Repair: ${repair.repairType.name}`,
-          bankAccountId,
-          carId: data.carId,
-          repairId: repair.id,
-        },
-      }),
-      prisma.bankAccount.update({
-        where: { id: bankAccountId },
-        data: { balance: { decrement: data.cost } },
-      }),
-    ])
-  } else {
-    const cashAccount = await prisma.cashAccount.findFirst()
-    if (cashAccount) {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            amount: data.cost,
-            type: 'DEBIT',
-            purpose: 'REPAIR',
-            description: `Repair: ${repair.repairType.name}`,
-            cashAccountId: cashAccount.id,
-            carId: data.carId,
-            repairId: repair.id,
-          },
-        }),
-        prisma.cashAccount.update({
-          where: { id: cashAccount.id },
-          data: { balance: { decrement: data.cost } },
-        }),
-      ])
-    }
-  }
+  await prisma.transaction.create({
+    data: {
+      amount: data.cost,
+      type: 'PAID',
+      paymentMethod,
+      purpose: 'REPAIR',
+      description: `Repair: ${repair.repairType.name}`,
+      bankAccountId: paymentMethod === 'BANK' ? bankAccountId : null,
+      carId: data.carId,
+      repairId: repair.id,
+    },
+  })
   
   return NextResponse.json(repair)
 }

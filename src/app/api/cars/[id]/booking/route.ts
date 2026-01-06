@@ -28,44 +28,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     })
     
     // Record incoming booking payment
-    if (data.paymentMethod === 'BANK' && data.bankAccountId) {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            amount: data.bookingAmount,
-            type: 'CREDIT',
-            purpose: 'SALE',
-            description: `Booking amount for car`,
-            bankAccountId: data.bankAccountId,
-            carId: id,
-          },
-        }),
-        prisma.bankAccount.update({
-          where: { id: data.bankAccountId },
-          data: { balance: { increment: data.bookingAmount } },
-        }),
-      ])
-    } else if (data.paymentMethod === 'CASH') {
-      const cashAccount = await prisma.cashAccount.findFirst()
-      if (cashAccount) {
-        await prisma.$transaction([
-          prisma.transaction.create({
-            data: {
-              amount: data.bookingAmount,
-              type: 'CREDIT',
-              purpose: 'SALE',
-              description: `Booking amount for car`,
-              cashAccountId: cashAccount.id,
-              carId: id,
-            },
-          }),
-          prisma.cashAccount.update({
-            where: { id: cashAccount.id },
-            data: { balance: { increment: data.bookingAmount } },
-          }),
-        ])
-      }
-    }
+    await prisma.transaction.create({
+      data: {
+        amount: data.bookingAmount,
+        type: 'RECEIVED',
+        paymentMethod: data.paymentMethod,
+        purpose: 'BOOKING',
+        description: `Booking amount for car`,
+        bankAccountId: data.paymentMethod === 'BANK' ? data.bankAccountId : null,
+        carId: id,
+      },
+    })
     
     return NextResponse.json(car)
   } catch (error) {

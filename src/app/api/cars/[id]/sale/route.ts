@@ -31,76 +31,52 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     : `Sale of car`
   
   if (paymentMethod === 'BANK' && bankAccountId) {
+    await prisma.transaction.create({
+      data: {
+        amount: paymentAmount,
+        type: 'RECEIVED',
+        paymentMethod: 'BANK',
+        purpose: 'SALE',
+        description: paymentDescription,
+        bankAccountId,
+        carId: id,
+      },
+    })
+  } else if (paymentMethod === 'CASH') {
+    await prisma.transaction.create({
+      data: {
+        amount: paymentAmount,
+        type: 'RECEIVED',
+        paymentMethod: 'CASH',
+        purpose: 'SALE',
+        description: paymentDescription,
+        carId: id,
+      },
+    })
+  } else if (paymentMethod === 'MIXED' && bankAccountId && bankAmount && cashAmount) {
     await prisma.$transaction([
       prisma.transaction.create({
         data: {
-          amount: paymentAmount,
-          type: 'CREDIT',
+          amount: bankAmount,
+          type: 'RECEIVED',
+          paymentMethod: 'BANK',
           purpose: 'SALE',
-          description: paymentDescription,
+          description: `Sale of car (Bank)`,
           bankAccountId,
           carId: id,
         },
       }),
-      prisma.bankAccount.update({
-        where: { id: bankAccountId },
-        data: { balance: { increment: paymentAmount } },
+      prisma.transaction.create({
+        data: {
+          amount: cashAmount,
+          type: 'RECEIVED',
+          paymentMethod: 'CASH',
+          purpose: 'SALE',
+          description: `Sale of car (Cash)`,
+          carId: id,
+        },
       }),
     ])
-  } else if (paymentMethod === 'CASH') {
-    const cashAccount = await prisma.cashAccount.findFirst()
-    if (cashAccount) {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            amount: paymentAmount,
-            type: 'CREDIT',
-            purpose: 'SALE',
-            description: paymentDescription,
-            cashAccountId: cashAccount.id,
-            carId: id,
-          },
-        }),
-        prisma.cashAccount.update({
-          where: { id: cashAccount.id },
-          data: { balance: { increment: paymentAmount } },
-        }),
-      ])
-    }
-  } else if (paymentMethod === 'MIXED' && bankAccountId && bankAmount && cashAmount) {
-    const cashAccount = await prisma.cashAccount.findFirst()
-    if (cashAccount) {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            amount: bankAmount,
-            type: 'CREDIT',
-            purpose: 'SALE',
-            description: `Sale of car (Bank)`,
-            bankAccountId,
-            carId: id,
-          },
-        }),
-        prisma.bankAccount.update({
-          where: { id: bankAccountId },
-          data: { balance: { increment: bankAmount } },
-        }),
-        prisma.transaction.create({
-          data: {
-            amount: cashAmount,
-            type: 'CREDIT',
-            purpose: 'SALE',
-            description: `Sale of car (Cash)`,
-            cashAccountId: cashAccount.id,
-            carId: id,
-          },
-        }),
-        prisma.cashAccount.update({
-          where: { id: cashAccount.id },
-          data: { balance: { increment: cashAmount } },
-        }),
-      ])
-    }
   }
   
   return NextResponse.json(car)

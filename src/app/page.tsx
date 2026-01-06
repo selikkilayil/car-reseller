@@ -39,9 +39,9 @@ interface DashboardStats {
     totalRevenue: number
     totalProfit: number
     inventoryValue: number
-    totalLiquidity: number
-    totalBankBalance: number
-    totalCash: number
+    totalPaid: number
+    totalReceived: number
+    netCashFlow: number
   }
   averages: {
     purchasePrice: number
@@ -113,29 +113,29 @@ export default function Dashboard() {
 
       {/* Financial Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg shadow-blue-500/20 p-5 sm:p-6 text-white">
+        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-2xl shadow-lg shadow-red-500/20 p-5 sm:p-6 text-white">
           <div className="flex items-center gap-2 mb-2">
-            <Wallet className="w-5 h-5 opacity-90" />
-            <h3 className="text-xs sm:text-sm font-medium opacity-90">Total Liquidity</h3>
+            <ArrowDownRight className="w-5 h-5 opacity-90" />
+            <h3 className="text-xs sm:text-sm font-medium opacity-90">Total Spent</h3>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.totalLiquidity || 0)}</p>
-          <p className="text-xs opacity-75">Bank: {formatCurrency(stats?.financial.totalBankBalance || 0)} | Cash: {formatCurrency(stats?.financial.totalCash || 0)}</p>
+          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.totalPaid || 0)}</p>
+          <p className="text-xs opacity-75">All payments made</p>
         </div>
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-lg shadow-purple-500/20 p-5 sm:p-6 text-white">
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg shadow-green-500/20 p-5 sm:p-6 text-white">
           <div className="flex items-center gap-2 mb-2">
-            <Package className="w-5 h-5 opacity-90" />
-            <h3 className="text-xs sm:text-sm font-medium opacity-90">Inventory Value</h3>
+            <ArrowUpRight className="w-5 h-5 opacity-90" />
+            <h3 className="text-xs sm:text-sm font-medium opacity-90">Total Received</h3>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.inventoryValue || 0)}</p>
-          <p className="text-xs opacity-75">{stats?.overview.totalCars || 0} cars in inventory</p>
+          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.totalReceived || 0)}</p>
+          <p className="text-xs opacity-75">All payments received</p>
         </div>
         <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl shadow-lg shadow-emerald-500/20 p-5 sm:p-6 text-white">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-5 h-5 opacity-90" />
-            <h3 className="text-xs sm:text-sm font-medium opacity-90">Total Profit</h3>
+            <h3 className="text-xs sm:text-sm font-medium opacity-90">Net Cash Flow</h3>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.totalProfit || 0)}</p>
-          <p className="text-xs opacity-75">From {stats?.overview.sold || 0} sold cars</p>
+          <p className="text-2xl sm:text-3xl font-bold mb-1">{formatCurrency(stats?.financial.netCashFlow || 0)}</p>
+          <p className="text-xs opacity-75">Profit: {formatCurrency(stats?.financial.totalProfit || 0)}</p>
         </div>
       </div>
 

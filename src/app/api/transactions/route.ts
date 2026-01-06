@@ -10,11 +10,6 @@ export async function GET() {
           bankName: true,
         },
       },
-      cashAccount: {
-        select: {
-          id: true,
-        },
-      },
       car: {
         select: {
           id: true,
