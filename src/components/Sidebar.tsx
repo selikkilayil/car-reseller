@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Car, Users, CreditCard, Wrench, LayoutDashboard, Menu, X, Receipt, Shield, LogOut } from 'lucide-react'
+import { Car, Users, CreditCard, Wrench, LayoutDashboard, Menu, X, Receipt, Shield, LogOut, BarChart3 } from 'lucide-react'
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -11,6 +11,7 @@ const navItems = [
   { href: '/parties', label: 'Parties', icon: Users },
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/transactions', label: 'Transactions', icon: Receipt },
+  { href: '/reports', label: 'Reports', icon: BarChart3 },
   { href: '/repair-types', label: 'Repair Types', icon: Wrench },
   { href: '/users', label: 'Users', icon: Shield, adminOnly: true },
 ]
